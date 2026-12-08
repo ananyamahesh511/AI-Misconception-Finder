@@ -2,6 +2,7 @@
 import os
 import json
 
+import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 
@@ -12,14 +13,28 @@ from google import genai
 
 load_dotenv()
 
-api_key = os.getenv("GEMINI_API_KEY")
 
-if not api_key:
-    raise ValueError(
-        "GEMINI_API_KEY not found in your .env file."
-    )
+def get_api_key():
+    # First check local environment / .env
+    api_key = os.getenv("GEMINI_API_KEY")
 
-client = genai.Client(api_key=api_key)
+    # If unavailable, check Streamlit Cloud Secrets
+    if not api_key:
+        try:
+            api_key = st.secrets.get("GEMINI_API_KEY")
+        except Exception:
+            api_key = None
+
+    if not api_key:
+        raise ValueError(
+            "GEMINI_API_KEY not found. Configure it in your "
+            ".env file or Streamlit Cloud Secrets."
+        )
+
+    return api_key
+
+
+client = genai.Client(api_key=get_api_key())
 
 MODEL_NAME = "gemini-3.5-flash-lite"
 
